@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Życzenia świąteczne</title>
+<meta name="description" content="Wesołych Świąt! Otwórz i przeczytaj życzenia.">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100vh; display: grid; place-items: center; padding: 32px 20px;
+    background: #12332b; color: #f6efe0; overflow-x: hidden;
+    font-family: Georgia, "Times New Roman", serif; text-align: center;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  main { position: relative; width: 100%; max-width: 620px; }
+  svg { width: 130px; height: auto; }
+  h1 { font-size: clamp(2.4rem, 10vw, 4.4rem); font-weight: 400; line-height: 1.1; margin: 20px 0 24px; }
+  #zyczenia {
+    font-size: clamp(1.15rem, 4vw, 1.4rem); line-height: 1.6; min-height: 8em;
+    transition: opacity .3s;
+  }
+  button {
+    margin-top: 16px; padding: 14px 28px; border: 0; border-radius: 6px;
+    background: #c8372d; color: #fff; font: inherit; font-size: 1.1rem; cursor: pointer;
+  }
+  button:hover { background: #ad2c23; }
+  button:focus-visible { outline: 3px solid #f2c14e; outline-offset: 3px; }
+  #licznik { margin-top: 28px; color: #f2c14e; font-size: 1.05rem; }
+  @media (prefers-reduced-motion: reduce) { #zyczenia { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="snieg" aria-hidden="true"></canvas>
+<main>
+  <svg viewBox="0 0 120 150" aria-hidden="true">
+    <rect x="52" y="122" width="16" height="22" fill="#7a4b2a"/>
+    <path d="M60 18 L90 62 H30Z" fill="#3f8f63"/>
+    <path d="M60 44 L100 94 H20Z" fill="#37825a"/>
+    <path d="M60 74 L110 126 H10Z" fill="#2f744f"/>
+    <path d="M60 4l4 9 10 1-7.500 6.500 2 10L60 25l-8.500 5.500 2-10L46 14l10-1z" fill="#f2c14e"/>
+    <g fill="#c8372d"><circle cx="50" cy="54" r="4"/><circle cx="76" cy="84" r="5"/><circle cx="34" cy="114" r="5"/></g>
+    <g fill="#f2c14e"><circle cx="46" cy="82" r="4.500"/><circle cx="66" cy="110" r="5"/><circle cx="92" cy="116" r="4"/></g>
+  </svg>
+  <h1>Wesołych Świąt!</h1>
+  <p id="zyczenia" aria-live="polite">Zdrowych, spokojnych i radosnych Świąt Bożego Narodzenia, spędzonych w gronie najbliższych, oraz wszelkiej pomyślności w Nowym Roku!</p>
+  <button id="nowe" type="button">Pokaż inne życzenia</button>
+  <p id="licznik"></p>
+</main>
+<script>
+  // Tutaj możesz zmienić lub dopisać własne życzenia.
+  const ZYCZENIA = [
+    "Zdrowych, spokojnych i radosnych Świąt Bożego Narodzenia, spędzonych w gronie najbliższych, oraz wszelkiej pomyślności w Nowym Roku!",
+    "Niech przy wigilijnym stole nie zabraknie ciepła, śmiechu i dobrych rozmów, a pierwsza gwiazdka przyniesie to, o czym po cichu marzysz.",
+    "Pachnącej choinki, najlepszych pierogów i czasu, który wreszcie nigdzie się nie spieszy. Odpocznij i naciesz się bliskimi!",
+    "Trafionych prezentów, śniegu za oknem i karpia bez ości! A w Nowym Roku samych powodów do uśmiechu.",
+    "Niech te Święta przyniosą Ci spokój, a Nowy Rok odwagę do spełniania marzeń i ludzi, z którymi warto je dzielić."
+  ];
+
+  const tekst = document.getElementById("zyczenia");
+  let nr = 0;
+  document.getElementById("nowe").addEventListener("click", () => {
+    nr = (nr + 1) % ZYCZENIA.length;
+    tekst.style.opacity = 0;
+    setTimeout(() => { tekst.textContent = ZYCZENIA[nr]; tekst.style.opacity = 1; }, 300);
+  });
+
+  const teraz = new Date();
+  const dzis = new Date(teraz.getFullYear(), teraz.getMonth(), teraz.getDate());
+  let wigilia = new Date(dzis.getFullYear(), 11, 24);
+  const swieta = dzis.getMonth() === 11 && dzis.getDate() >= 24 && dzis.getDate() <= 26;
+  if (dzis > wigilia) wigilia = new Date(dzis.getFullYear() + 1, 11, 24);
+  const dni = Math.round((wigilia - dzis) / 86400000);
+  document.getElementById("licznik").textContent =
+    swieta ? "To już dziś świętujemy!" : dni === 1 ? "Wigilia już jutro!" : `Do Wigilii zostało ${dni} dni`;
+
+  const c = document.getElementById("snieg"), g = c.getContext("2d");
+  let platki = [];
+  const ruch = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function rysuj() {
+    g.clearRect(0, 0, c.width, c.height);
+    g.fillStyle = "rgba(255,255,255,.65)";
+    for (const p of platki) {
+      g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill();
+      p.y += p.v; p.x += Math.sin(p.y / 50) * .4;
+      if (p.y > c.height + 5) { p.y = -5; p.x = Math.random() * c.width; }
+    }
+    if (ruch) requestAnimationFrame(rysuj);
+  }
+  function rozmiar() {
+    c.width = innerWidth; c.height = innerHeight;
+    platki = Array.from({ length: Math.min(120, innerWidth / 8) }, () => ({
+      x: Math.random() * c.width, y: Math.random() * c.height,
+      r: 1 + Math.random() * 2.5, v: .4 + Math.random() * 1.1
+    }));
+    if (!ruch) rysuj();
+  }
+  addEventListener("resize", rozmiar);
+  rozmiar();
+  if (ruch) rysuj();
+</script>
+</body>
+</html>
